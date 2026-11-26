@@ -1,156 +1,322 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>أداة النواقص (تجريبي) v0.1</title>
+<title>أداة النواقص v2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#f4f5f7;color:#1c1f26;font-size:16px}
 header{background:#1f3a5f;color:#fff;padding:12px 14px}header h1{margin:0;font-size:18px}header small{opacity:.8}
-.demo{background:#fff3cd;color:#6b5200;padding:8px 14px;font-size:14px}
+.est{background:#fff3cd;color:#6b5200;padding:8px 14px;font-size:14px}
 nav{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:2}
-nav button{flex:1;min-width:84px;padding:12px 6px;border:0;background:none;font-size:15px;border-bottom:3px solid transparent}
+nav button{flex:1;min-width:78px;padding:12px 6px;border:0;background:none;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
 nav button.on{border-color:#1f3a5f;font-weight:700;color:#1f3a5f}
 main{padding:12px;max-width:720px;margin:auto}section{display:none}section.on{display:block}
 .card{background:#fff;border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 2px #0001}
 h2{font-size:16px;margin:0 0 8px}label{display:block;font-size:13px;color:#555;margin:8px 0 3px}
-input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px;font-family:inherit}
-textarea{min-height:110px}button.b{background:#1f3a5f;color:#fff;border:0;border-radius:8px;padding:11px 14px;font-size:15px;margin:8px 4px 0 0}
+input,select,textarea{width:100%;padding:9px;border:1px solid #ccd;border-radius:8px;font-size:16px;font-family:inherit}
+textarea{min-height:110px}button.b{background:#1f3a5f;color:#fff;border:0;border-radius:8px;padding:11px 14px;font-size:15px;margin:8px 0 0 6px}
 button.g{background:#e8ecf2;color:#1f3a5f}button.r{background:#c0392b}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 4px;border-bottom:1px solid #eee;text-align:right}th{color:#666;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;border-bottom:1px solid #eee;text-align:right;vertical-align:middle}th{color:#666;font-weight:600}
+td input{padding:6px;font-size:15px}
 .bad{color:#c0392b;font-weight:700}.warn{color:#b9770e;font-weight:700}.ok{color:#1e8449}
 .note{font-size:13px;color:#666;margin:6px 0}.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#eee}
 .flag{background:#fdecea;border-radius:8px;padding:8px;margin:6px 0;font-size:14px}
-pre{background:#e9fbe5;border-radius:10px;padding:12px;white-space:pre-wrap;font-family:inherit;font-size:15px;direction:rtl}
+.okf{background:#e9fbe5}
+pre{background:#e9fbe5;border-radius:10px;padding:12px;white-space:pre-wrap;font-family:inherit;font-size:16px;direction:rtl;line-height:1.7}
 .row{display:flex;gap:8px}.row>*{flex:1}
 </style></head><body>
-<header><h1>أداة النواقص <small>v0.1 تجريبي</small></h1></header>
-<div class="demo">بيانات تجريبية مخترعة، مش بيانات أي فرع حقيقي. الأرقام <b>تقدير</b> ولازم تتأكد منها بجرد فعلي.</div>
+<header><h1>أداة النواقص <small>v2</small></h1></header>
+<div class="est">كل الأرقام <b>تقدير</b> محسوب من الجرد والاستلام والمبيعات × الريسيبي. مش بديل للعد الفعلي. البيانات على المتصفح في الموبايل بس.</div>
 <nav id="nav"></nav>
 <main>
 <section id="s-home"></section><section id="s-sales"></section><section id="s-recv"></section>
-<section id="s-count"></section><section id="s-rec"></section><section id="s-data"></section>
+<section id="s-count"></section><section id="s-rec"></section><section id="s-rate"></section><section id="s-data"></section>
 </main>
 <script>
-const KEY='shortage_demo_v1';
-const tabs=[['home','النواقص'],['sales','مبيعات اليوم'],['recv','استلام طلبية'],['count','جرد فعلي'],['rec','الريسيبي'],['data','بيانات']];
+const KEY='shortage_v2';
+const UL={kg:'كجم',unit:'وحدة',L:'لتر'};
+// [id, الاسم, الوحدة, [aliases بالإنجليزي]]
+const ING=[
+['mix','برتزل مكس','kg',['pritzel mix','pretzel mix']],
+['yeast','خميره','kg',['dry yeast','yeast']],
+['butter','زبدة','kg',['butter']],
+['salt','صوديوم','kg',['sodium']],
+['psalt','ملح بريتزل','kg',['pretzel salt']],
+['onionp','بصل بودر','kg',['onion powder']],
+['garlicp','توم بودر','kg',['garlic powder']],
+['jal','هالبينو','kg',['jalapeno']],
+['cheddarR','شيدر احمر','kg',['red cheddar']],
+['slice','شيدر اسلايز','unit',['cheddar cheese','cheddar slice','cheddar slices']],
+['triple','تريبل تشيز','kg',['triple cheese']],
+['hotdog','هوت دوج','unit',['hot dog','hotdog']],
+['mini','ميني هوت دوج','unit',['mini hotdog','mini hot dog']],
+['cupstix','كب استيكس','unit',['cup stix','cup sticks']],
+['bag','باجات','unit',['pretzel bag']],
+['sleeve','سليف هوت دوج','unit',['sleeve dog','sleeve hotdog','sleeve hot dog']],
+['box','علب بوكيت','unit',['pocket box']],
+['cin','سينامون','kg',['cinnamon','cinnamon sugar']],
+['chips','شوكليت شيبس','kg',['chocolate chips','choc chips','chocolate chip']],
+['almond','الموند','kg',['almond']],
+['nutella','نوتيلا','kg',['nutella','nuttela','box nutella','box nuttela']],
+['kinder','كيندر','unit',['kinder']],
+['mars','مارس','unit',['mars']],
+['twix','تويكس','unit',['twix']],
+['roast','روست بيف','kg',['roast beef']],
+['mustard','مسترده','kg',['mustard']],
+['turkey','تركي','kg',['turkey']],
+['pep','بيبروني','kg',['pepperoni']],
+['mozz','موتزاريلا','kg',['mozarella','mozzarella']],
+['bbq','صوص باربكيو','kg',['bbq sauce']],
+['chicken','اتشيكن','kg',['chicken']],
+['corn','سويت كورن','kg',['sweet corn']],
+['mush','مشروم','kg',['mushroom']],
+['psauce','صوص بيتزا','kg',['pizza sauce']],
+['boxM','علبة بيتزا M','unit',['pizza box m']],
+['boxL','علبة بيتزا L','unit',['pizza box l']],
+['kofta','كفتة','unit',['kofta']],
+['sRanch','صوص رانش','kg',['ranch sauce']],
+['sCaramel','صوص كراميل','kg',['caramel sauce']],
+['sNutella','صوص نوتيلا','kg',['nutella sauce']],
+['sDark','صوص دارك شوكليت','kg',['dark chocolate sauce']],
+['sCheese','صوص تشيز','kg',['cheese sauce']],
+['sHoney','هاني ماسترد','kg',['honey mustard']],
+['sKinder','صوص كيندر','kg',['kinder sauce']],
+['sCreamy','صوص كريمي شوكليت','kg',['creamy chocolate sauce']],
+['water','مياه','unit',['water','mineral water']],
+['can','كانز','unit',['can','cans']],
+['redbull','ريدبول','unit',['red bull','redbull']],
+['clearcup','كلير كاب','unit',['clear cup']],
+['lemoncup','كب ليمون','unit',['lemon cup']],
+['souffle','سوفلي كاب','unit',['souffle cup']],
+['lemon','ليمون','L',['lemon']]
+];
+// الخامات المحسوبة بالجرام للصنف تتحول لكجم. عجينة بريتزل: 5200 جم عجينة = 3.632 كجم برتزل ميكس + 60 جم خميره
+const DOUGH={mix:3.632/5200,yeast:0.06/5200}; // كجم لكل 1 جم عجينة
+const PRET={dough:120,psalt:1,butter:5};
+const rows=[]; // [الاسم, عربي, [aliases], {خامة:كمية}, تصنيف]
+const R=(n,ar,al,i,cat)=>rows.push({n,ar,al:al||[],i,cat});
+R('Original Pretzel','اوريجنال بريتزل',[],{...PRET,bag:1},'Savory');
+R('Garlic Pretzel','جارلك بريتزل',[],{...PRET,garlicp:1,bag:1},'Savory');
+R('Original Stix','اوريجنال ستيكس',[],{...PRET,cupstix:1},'Savory');
+R('Jalapeno Pretzel','هالبينو بريتزل',[],{...PRET,jal:25,bag:1},'Savory');
+R('Sour C&onion Pretzel','ساور اونيون بريتزل',['sour cream onion pretzel'],{...PRET,onionp:1,bag:1},'Savory');
+R('Original Nuggets','اوريجنال ناجتس',[],{...PRET,cupstix:1},'Savory');
+R('Cheddar Nuggets','شيدر ناجتس',[],{dough:120,psalt:1,butter:8,cheddarR:60,cupstix:1},'Savory');
+R('Pretzel pepperoni','بيبروني بريتزل',[],{dough:120,butter:5,pep:15,triple:20,bag:1},'Meat');
+R('Jalapeno Chzy Dog','هالبينو دوج',['jalapeno cheese dog'],{dough:60,hotdog:1,butter:5,triple:20,jal:10,sleeve:1},'Meat');
+R('Mini Hotdogs 5pcs','ميني هوت دوج',['mini hotdogs'],{dough:90,butter:5,mini:5,cupstix:1},'Meat');
+R('Pretzel Hotdog','بريتزل دوج',[],{dough:60,hotdog:1,butter:5,sleeve:1},'Meat');
+R('BBQ chicken Filling','تشيكن بوكيت',['bbq chicken filing','bbq chicken pocket'],{dough:150,bbq:10,chicken:50,slice:1,mush:10,triple:20,box:1},'Meat');
+R('Chzy Pretzel dog','تشيز دوج',['cheese pretzel dog','cheese dog'],{dough:60,hotdog:1,butter:5,triple:20,sleeve:1},'Meat');
+R('Pepperoni Pocket','بيبرونى بوكيت',[],{dough:150,psauce:10,pep:40,slice:1,triple:20,butter:5,box:1},'Meat');
+R('Turkey pocket','تركي بوكيت',[],{dough:150,mustard:10,turkey:50,slice:1,triple:20,butter:5,box:1},'Meat');
+R('Cheese Kofta','تشيز كفته',['cheese kofta'],{dough:60,kofta:1,butter:5,triple:20,sleeve:1},'Meat');
+R('Chocolate Pretzel','شوكليت بريتزل',['choco pretzel'],{dough:120,chips:20,butter:5,bag:1},'Sweet');
+R('Almond pretzel','الموند بريتزل',[],{dough:120,almond:10,butter:5,bag:1},'Sweet');
+R('Cinnamon pretzel','سينمون بريتزل',[],{dough:120,cin:25,butter:5,bag:1},'Sweet');
+R('Mars windupz','مارس',['mars windupz'],{dough:60,mars:1,butter:5,sleeve:1},'Sweet');
+R('Chocolate Stix','شوكلت ستيكس',['choco stix','choco chips stix'],{dough:120,chips:20,butter:5,cupstix:1},'Sweet');
+R('Choco chips nuggets','',[],{dough:120,chips:20,butter:5,cupstix:1},'Sweet');
+R('Almond Stix','',[],{dough:120,butter:5,almond:10,cupstix:1},'Sweet');
+R('Almond Nuggets','',[],{dough:120,butter:5,almond:10,cupstix:1},'Sweet');
+R('Steak & Cheese Filling','',['steak cheese filli'],{dough:120,roast:50,triple:20,butter:5,sleeve:1},'Meat');
+R('Roast Beef Pocket','',[],{dough:120,roast:50,triple:20,butter:5,sleeve:1},'Meat');
+R('Mixers LRG','',['mixers lrg'],{clearcup:1},'Drinks');
+R('Choco Rush','',[],{dough:120,almond:20,chips:20,butter:5,box:1},'Sweet');
+R('Cinnamon stix','سينامون ستيكس',[],{dough:120,cin:25,butter:5,cupstix:1},'Sweet');
+R('Molten Stix 3pcs','مولتين ستيكس',['molten stix'],{dough:90,kinder:3,butter:5,cupstix:1},'Sweet');
+R('Cinnamon Nuggets','سينامون ناجتس',[],{dough:120,cin:25,butter:5,cupstix:1},'Sweet');
+R('Twix windupz','تويكس',['twix windupz'],{dough:60,twix:1,butter:5,sleeve:1},'Sweet');
+R('Choco Bowl Part','شوكو بولا بارت',['choco bola part'],{dough:120,chips:30,butter:5,nutella:30,box:1},'Sweet');
+const PZ=(n,ar,al,sz,extra)=>{const M=sz==='M';rows.push({n,ar,al,cat:'Pizza',i:{dough:M?220:320,psauce:M?40:80,mozz:M?100:150,butter:5,[M?'boxM':'boxL']:1,...extra}})};
+PZ('Pizza margherita MED','بيتزا مارجريتا ميد',['pizzamargheritamed'],'M',{});
+PZ('Pizza margherita LRG','بيتزا مارجريتا لارج',['pizza margherita large','pizza margherita lar'],'L',{});
+PZ('Pizza pepperoni SU M','بيبروني بيتزا ميد',['pizza pepperoni med','pizza pepperoni m'],'M',{pep:80});
+PZ('Pizza pepperoni SU L','بيبروني بيتزا لارج',['pizza pepperoni lrg','pizza pepperoni large','pizza pepperoni su l'],'L',{pep:130});
+PZ('Pizza hotdog MED','هوت دوج بيتزا ميد',['pizza hot dog med'],'M',{hotdog:1});
+PZ('Pizza hotdog LRG','هوت دوج بيتزا لارج',['pizza hotdog large','pizza hotdog lar'],'L',{hotdog:2});
+// بيتزا الدجاج: الصوص الأساسي باربكيو، من غير بصل وفلفل (تعديل المستخدم)
+rows.push({n:'Pizza chicken BBQ MED',ar:'تشيكن ميد',al:['pizza chicken bbq me','pizza chicken med'],cat:'Pizza',i:{dough:220,bbq:40,mozz:100,butter:5,chicken:100,corn:15,mush:25,boxM:1}});
+rows.push({n:'Pizza chicken BBQ LRG',ar:'تشيكن لارج',al:['pizza chicken bbq lrg','pizza chicken bbq large','pizza chicken lrg'],cat:'Pizza',i:{dough:320,bbq:80,mozz:150,butter:5,chicken:120,corn:20,mush:40,boxL:1}});
+PZ('Pizza mushroom MED','ماشروم بيتزا ميد',['pizza mushroom med'],'M',{mush:50});
+PZ('Pizza mushroom LRG','ماشروم بيتزا لارج',['pizza mushroom large','pizza mushroom lar'],'L',{mush:100});
+const DIPS=[['Cheese dip','sCheese'],['Marinara dip','psauce'],['Kinder Sauce','sKinder'],['Honey Mustard Dip','sHoney'],['B.B.Q Dip','bbq'],['Caramel dip','sCaramel'],['Dark Chocolate dip','sDark'],['Creamy Chocolate dip','sCreamy'],['Ranch dip','sRanch']];
+DIPS.forEach(([n,g])=>R(n,'',[],{[g]:40},'Dips'));
+R('M.Water Small','',['water small'],{water:1},'Drinks');
+R('Red Bull','',['redbull'],{redbull:1},'Drinks');
+
 const $=id=>document.getElementById(id);
 const ar=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',');
-const iso=d=>d.toISOString().slice(0,10);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 const num=v=>{const x=parseFloat(ar(v));return isNaN(x)?null:x};
 const fmt=x=>Math.round(x*100)/100;
-function demo(){
- return {branch:'فرع تجريبي',
- ing:{'دقيق':{u:'g',min:3000},'موتزاريلا':{u:'g',min:2000},'صلصة طماطم':{u:'g',min:1500},'فراخ':{u:'g',min:3000},'لحم برجر':{u:'g',min:3000},'عيش برجر':{u:'pcs',min:30},'بطاطس':{u:'g',min:5000},'زيت':{u:'ml',min:2000}},
- rec:{'بيتزا مارجريتا':{'دقيق':250,'موتزاريلا':150,'صلصة طماطم':80},
-  'بيتزا فراخ':{'دقيق':250,'موتزاريلا':120,'صلصة طماطم':80,'فراخ':120},
-  'برجر كلاسيك':{'لحم برجر':150,'عيش برجر':1},
-  'تشيز برجر':{'لحم برجر':150,'عيش برجر':1,'موتزاريلا':30},
-  'بطاطس مقلية':{'بطاطس':200,'زيت':20}},
- counts:[{d:day(-3),ing:'دقيق',q:30000},{d:day(-3),ing:'موتزاريلا',q:12000},{d:day(-3),ing:'صلصة طماطم',q:12000},{d:day(-3),ing:'فراخ',q:6000},{d:day(-3),ing:'لحم برجر',q:9000},{d:day(-3),ing:'عيش برجر',q:90},{d:day(-3),ing:'بطاطس',q:30000},{d:day(-3),ing:'زيت',q:9000}],
- recv:[{d:day(-2),ing:'لحم برجر',q:5000},{d:day(-2),ing:'عيش برجر',q:60},{d:day(-2),ing:'موتزاريلا',q:3000}],
- sales:{}};
+const norm=s=>ar(s).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,'');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function fresh(){
+ const ing={};ING.forEach(([id,n,u,al])=>ing[id]={n,u,min:0,al});
+ const rec={};rows.forEach(r=>rec[r.n]={ar:r.ar,al:r.al,i:r.i,cat:r.cat});
+ return {v:2,seed:6,branch:'فرع الرحاب',ing,rec,alias:{},counts:[],recv:[],sales:{}};
 }
-function mk(){const s=demo();
- s.sales[s.branch+'|'+day(-2)]={'بيتزا مارجريتا':20,'بيتزا فراخ':14,'برجر كلاسيك':22,'تشيز برجر':15,'بطاطس مقلية':40,'كولا':50};
- s.sales[s.branch+'|'+day(-1)]={'بيتزا مارجريتا':26,'بيتزا فراخ':18,'برجر كلاسيك':26,'تشيز برجر':20,'بطاطس مقلية':52,'كولا':61};
- return s}
-let S=JSON.parse(localStorage.getItem(KEY)||'null')||mk();
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
-// engine
+let S;
+function load(){try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null} if(!S||S.v!==2)S=fresh();
+ if((S.seed||2)<6){const f=fresh();for(const g in f.ing)if(!S.ing[g])S.ing[g]=f.ing[g];for(const r in f.rec)if(!S.rec[r])S.rec[r]=f.rec[r];S.seed=6;save()}
+ ['Almond Stix','Almond Nuggets'].forEach(n=>{const r=S.rec[n];if(r&&r.i.mix===120&&!r.i.dough&&!S.fixed4){delete r.i.mix;r.i.dough=120}});S.fixed4=1;
+ if(S.ing.clearcup&&S.ing.clearcup.n==='كلير كاب ليمون')S.ing.clearcup.n='كلير كاب';
+ if(!S.fixed5){for(const n in S.rec){const r=S.rec[n].i;if(r.salt){r.psalt=r.salt;delete r.salt}}const m=S.rec['Mini Hotdogs 5pcs'];if(m&&m.i.mini===6)m.i.mini=5;S.fixed5=1}
+ save()}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+
+// تحويل كمية الريسيبي (جرام أو عدد) لوحدة المخزون
+function toStock(g,a){const u=S.ing[g].u;return u==='unit'?a:a/1000}
+// ربط اسم الصنف في تقرير المبيعات بالريسيبي
+function findRec(name){
+ const k=norm(name);if(!k)return null;
+ if(S.alias[k]!==undefined)return S.alias[k]||null; // '' = متجاهل
+ const keys=Object.keys(S.rec);
+ for(const r of keys){if(norm(r)===k||norm(S.rec[r].ar||'x')===k||(S.rec[r].al||[]).some(a=>norm(a)===k))return r}
+ for(const r of keys){const c=[norm(r)].concat((S.rec[r].al||[]).map(norm));if(c.some(a=>a.length>=10&&k.length>=10&&(a.startsWith(k)||k.startsWith(a))))return r}
+ return null;
+}
+function findIng(name){
+ const k=norm(name);if(!k)return null;
+ for(const g in S.ing){if(norm(S.ing[g].n)===k||(S.ing[g].al||[]).some(a=>norm(a)===k))return g}
+ if(k.length>=8)for(const g in S.ing){if((S.ing[g].al||[]).concat([S.ing[g].n]).some(a=>{const x=norm(a);return x.length>=8&&(x.startsWith(k)||k.startsWith(x))}))return g}
+ return null;
+}
+function usageOfSale(item,q,add){ // add(g,قيمة بوحدة المخزون)
+ const r=S.rec[item];
+ for(const g in r.i){
+  const a=r.i[g]*q;
+  if(g==='dough'){for(const m in DOUGH)if(S.ing[m])add(m,a*DOUGH[m])}
+  else if(S.ing[g])add(g,toStock(g,a));
+ }
+}
 function calc(){
- const out={},missing={};
+ const out={},missing={},days=Object.keys(S.sales).sort();
  for(const g in S.ing){
-  const cs=S.counts.filter(c=>c.ing===g).sort((a,b)=>a.d<b.d?-1:1);
+  const cs=S.counts.filter(c=>c.ing===g).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
   const c=cs[cs.length-1];
-  out[g]={base:c?c.q:null,cd:c?c.d:null,recv:0,used:0,exp:null};
-  if(!c)continue;
-  S.recv.filter(r=>r.ing===g&&r.d>c.d).forEach(r=>out[g].recv+=r.q);
+  out[g]={base:c?c.q:null,cd:c?c.d:null,recv:0,used:0,usedAll:0,exp:null};
+  if(c)S.recv.filter(r=>r.ing===g&&r.d>c.d).forEach(r=>out[g].recv+=r.q);
  }
- for(const k in S.sales){
-  const d=k.split('|')[1];
-  for(const item in S.sales[k]){
-   const q=S.sales[k][item],r=S.rec[item];
+ days.forEach(d=>{
+  for(const item in S.sales[d]){
+   const q=S.sales[d][item],r=findRec(item);
+   if(S.alias[norm(item)]==='')continue;
    if(!r){missing[item]=(missing[item]||0)+q;continue}
-   for(const g in r){const o=out[g];if(o&&o.cd&&d>o.cd)o.used+=r[g]*q}
+   usageOfSale(r,q,(g,v)=>{const o=out[g];o.usedAll+=v;if(o.cd&&d>o.cd)o.used+=v});
   }
- }
+ });
  for(const g in out)if(out[g].base!==null)out[g].exp=out[g].base+out[g].recv-out[g].used;
- return {out,missing};
+ return {out,missing,ndays:days.length};
 }
-function stat(g,o){const m=S.ing[g].min;if(o.exp===null)return['لا جرد','warn'];if(o.exp<=0)return['خلص غالباً','bad'];if(o.exp<m)return['قارب يخلص','warn'];return['كفاية','ok']}
+function msgText(withUnit){
+ const {out}=calc();
+ const low=[],un=[];
+ for(const g in S.ing){const o=out[g];if(o.exp===null)continue;
+  (o.exp<=S.ing[g].min?un:low).push({g,q:o.exp});}
+ let m=S.branch+'\n'+day(0)+' (تقدير)\n\nمنتجات اوشكت علي النفاذ\n_______\n';
+ low.forEach(r=>m+='\u200F• '+S.ing[r.g].n+' '+fmt(r.q)+(withUnit?' '+UL[S.ing[r.g].u]:'')+'\n');
+ if(!low.length)m+='مفيش\n';
+ m+='\nمنتجات غير متاحه\n\u200Fـــــــــــــــــــــــــــــــــ\n';
+ un.forEach(r=>m+='\u200F• '+S.ing[r.g].n+'\n');
+ if(!un.length)m+='مفيش\n';
+ return {text:m.trimEnd(),low,un};
+}
+const tabs=[['home','الرسالة'],['sales','مبيعات اليوم'],['recv','استلام'],['count','جرد وحدود'],['rec','الريسيبي'],['rate','الاستهلاك'],['data','بيانات']];
+let showUnit=false,pendRecv=[];
+const ingOpts=sel=>`<option value="">اختار الخامة</option>`+Object.keys(S.ing).map(g=>`<option value="${g}"${g===sel?' selected':''}>${esc(S.ing[g].n)} (${UL[S.ing[g].u]})</option>`).join('');
+const recOpts=sel=>`<option value="">اختار الريسيبي</option><option value="__skip"${sel==='__skip'?' selected':''}>تجاهل الصنف ده</option>`+Object.keys(S.rec).map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('');
 function render(){
- const {out,missing}=calc();
- const rows=Object.keys(S.ing).map(g=>{const o=out[g],[t,c]=stat(g,o);return {g,o,t,c}});
- const short=rows.filter(r=>r.c==='bad'||r.c==='warn');
- let h=`<div class="card"><h2>النواقص المتوقعة (تقدير)</h2><div class="note">مبني على: آخر جرد + الاستلام المؤكد - (المبيعات × الريسيبي). مش أمر شراء. اتأكد بجرد فعلي قبل ما تطلب.</div>`;
+ const {out,missing,ndays}=calc(),m=msgText(showUnit);
  const mi=Object.keys(missing);
- if(mi.length)h+=`<div class="flag">⚠️ أصناف اتباعت من غير ريسيبي (مش محسوبة): ${mi.map(i=>i+' ('+missing[i]+')').join('، ')}</div>`;
- const nocount=rows.filter(r=>r.o.base===null);
- if(nocount.length)h+=`<div class="flag">⚠️ مفيش جرد ابتدائي لـ: ${nocount.map(r=>r.g).join('، ')}</div>`;
- h+=`<table><tr><th>الخامة</th><th>المتوقع</th><th>الحد الأدنى</th><th>الحالة</th></tr>`;
- rows.sort((a,b)=>(a.o.exp===null)-(b.o.exp===null)||((a.o.exp/S.ing[a.g].min)-(b.o.exp/S.ing[b.g].min)));
- rows.forEach(r=>h+=`<tr><td>${r.g}</td><td>${r.o.exp===null?'-':fmt(r.o.exp)+' '+S.ing[r.g].u}</td><td>${S.ing[r.g].min}</td><td class="${r.c}">${r.t}</td></tr>`);
- h+=`</table></div>`;
- h+=`<div class="card"><h2>تفاصيل خامة</h2><select id="dsel">${Object.keys(S.ing).map(g=>`<option>${g}</option>`).join('')}</select><div id="det"></div></div>`;
- let msg=`📋 النواقص المتوقعة (تقدير، لازم جرد فعلي)\n${S.branch} - ${day(0)}\n`;
- if(short.length)short.forEach(r=>msg+=`${r.c==='bad'?'🔴':'🟠'} ${r.g}: متوقع ${r.o.exp===null?'-':fmt(r.o.exp)} ${S.ing[r.g].u}\n`);else msg+='مفيش نواقص متوقعة ✅\n';
- if(mi.length)msg+=`⚠️ من غير ريسيبي: ${mi.join('، ')}\n`;
- h+=`<div class="card"><h2>معاينة رسالة واتساب</h2><pre id="msg">${msg}</pre><button class="b" onclick="cp()">نسخ النص</button><div class="note">للمعاينة بس، مفيش حاجة بتتبعت لأي حد من الأداة.</div></div>`;
+ const nocount=Object.keys(S.ing).filter(g=>out[g].exp===null);
+ let h='';
+ if(mi.length)h+=`<div class="flag">⚠️ أصناف اتباعت من غير ريسيبي (مش محسوبة): ${mi.map(i=>esc(i)+' ('+fmt(missing[i])+')').join('، ')}. اربطها من تبويب "مبيعات اليوم".</div>`;
+ if(!Object.keys(S.counts).length)h+=`<div class="flag">ابدأ بتبويب "جرد وحدود": سجل الجرد الأول والحد لكل صنف. من غيره مفيش رسالة.</div>`;
+ h+=`<div class="card"><h2>رسالة الفرع (تقدير)</h2><pre id="msg">${esc(m.text)}</pre>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" ${showUnit?'checked':''} onchange="showUnit=this.checked;render();show('home')">إظهار الوحدة جنب الكمية</label>
+ <button class="b" onclick="cp()">نسخ الرسالة</button>
+ <div class="note">"غير متاحه" = الباقي المقدر وصل الحد بتاع الصنف أو أقل. "اوشكت علي النفاذ" = باقي الأصناف بالمتبقي المحسوب (من غير حد). الأداة مبتبعتش حاجة، انت بتنسخ وتبعت.</div></div>`;
+ h+=`<div class="card"><h2>اسم الفرع</h2><input value="${esc(S.branch)}" onchange="S.branch=this.value.trim()||S.branch;save();render();show('home')"></div>`;
+ h+=`<div class="card"><h2>كل الأصناف (تقدير)</h2><table><tr><th>الصنف</th><th>المتبقي</th><th>الحد</th><th>الحالة</th></tr>`;
+ Object.keys(S.ing).filter(g=>out[g].exp!==null).forEach(g=>{const o=out[g],un=o.exp<=S.ing[g].min;h+=`<tr><td>${esc(S.ing[g].n)}</td><td>${fmt(o.exp)} ${UL[S.ing[g].u]}</td><td>${S.ing[g].min}</td><td class="${un?'bad':'ok'}">${un?'غير متاح':'متاح'}</td></tr>`});
+ h+=`</table>${nocount.length?`<div class="note">من غير جرد (مش في الرسالة): ${nocount.map(g=>esc(S.ing[g].n)).join('، ')}</div>`:''}</div>`;
+ h+=`<div class="card"><h2>تفاصيل خامة</h2><select id="dsel">${Object.keys(S.ing).map(g=>`<option value="${g}">${esc(S.ing[g].n)}</option>`).join('')}</select><div id="det"></div></div>`;
  $('s-home').innerHTML=h;
- const det=()=>{const g=$('dsel').value,o=out[g];let t=`<table><tr><td>آخر جرد (${o.cd||'-'})</td><td>${o.base===null?'-':fmt(o.base)}</td></tr><tr><td>+ استلام مؤكد بعده</td><td>${fmt(o.recv)}</td></tr><tr><td>- مبيعات × ريسيبي</td><td>${fmt(o.used)}</td></tr><tr><td><b>= المتوقع</b></td><td><b>${o.exp===null?'-':fmt(o.exp)} ${S.ing[g].u}</b></td></tr></table>`;
-  t+=`<div class="note">لو الطلبية اتحسبت من غير جرد قبلها، النتيجة هتبقى غلط: الاستلام لوحده مش بيقول الباقي كام.</div>`;$('det').innerHTML=t};
+ const det=()=>{const g=$('dsel').value,o=out[g],u=UL[S.ing[g].u];$('det').innerHTML=`<table><tr><td>آخر جرد (${o.cd||'-'})</td><td>${o.base===null?'-':fmt(o.base)} ${u}</td></tr><tr><td>+ استلام بعده</td><td>${fmt(o.recv)}</td></tr><tr><td>- مبيعات × ريسيبي بعده</td><td>${fmt(o.used)}</td></tr><tr><td><b>= المتبقي (تقدير)</b></td><td><b>${o.exp===null?'-':fmt(o.exp)} ${u}</b></td></tr></table><div class="note">الحساب بيبدأ من اليوم اللي بعد تاريخ الجرد. استلام ومبيعات نفس يوم الجرد مش بتتحسب (الجرد بيتاخد آخر اليوم).</div>`};
  $('dsel').onchange=det;det();
  // sales
  const ks=Object.keys(S.sales).sort().reverse();
- let sh=`<div class="card"><h2>سجل مبيعات يوم</h2><div class="row"><div><label>الفرع</label><input id="br" value="${S.branch}"></div><div><label>التاريخ</label><input id="sd" type="date" value="${day(0)}"></div></div>
- <label>الأصناف المباعة (سطر لكل صنف: الاسم ثم الكمية)</label><textarea id="st" placeholder="برجر كلاسيك 40\nبيتزا مارجريتا 22"></textarea>
- <button class="b" onclick="addSales()">احفظ اليوم</button><div class="note">لو سجلت نفس الفرع والتاريخ تاني، اليوم القديم بيتبدل ومش بيتخصم مرتين.</div><div id="smsg"></div></div>
- <div class="card"><h2>الأيام المسجلة</h2>${ks.length?ks.map(k=>`<div class="row" style="align-items:center"><div>${k.split('|')[1]} - ${k.split('|')[0]} <span class="tag">${Object.keys(S.sales[k]).length} صنف</span></div><div style="flex:0"><button class="b g" onclick="delSales('${k}')">حذف</button></div></div>`).join(''):'<div class="note">لسه مفيش</div>'}</div>`;
- $('s-sales').innerHTML=sh;
+ let sh=`<div class="card"><h2>مبيعات يوم</h2><label>التاريخ</label><input id="sd" type="date" value="${day(0)}">
+ <label>الأصناف المباعة من تقرير Menu Sales Detail (سطر لكل صنف: الاسم ثم الكمية)</label><textarea id="st" placeholder="Original Pretzel 28&#10;Cheese dip 8"></textarea>
+ <button class="b" onclick="addSales()">احفظ اليوم</button><div class="note">لو حفظت نفس التاريخ تاني، اليوم القديم بيتبدل ومش بيتخصم مرتين. ينفع تلصق سطور التقرير بالقيمة جنب الكمية، الأداة بتاخد الكمية بس.</div><div id="smsg"></div></div>`;
+ if(mi.length)sh+=`<div class="card"><h2>أصناف من غير ريسيبي</h2><div class="note">اختار الريسيبي المناسب لكل صنف مرة واحدة وهيتحفظ.</div>${mi.map((i,x)=>`<label>${esc(i)} (${fmt(missing[i])})</label><select onchange="mapName(${x},this.value)">${recOpts('')}</select>`).join('')}</div>`;
+ sh+=`<div class="card"><h2>الأيام المسجلة</h2>${ks.length?ks.map(k=>`<div class="row" style="align-items:center"><div>${k} <span class="tag">${Object.keys(S.sales[k]).length} صنف</span></div><div style="flex:0"><button class="b g" onclick="delSales('${k}')">حذف</button></div></div>`).join(''):'<div class="note">لسه مفيش</div>'}</div>`;
+ $('s-sales').innerHTML=sh;window._mi=mi;
  // recv
- $('s-recv').innerHTML=`<div class="card"><h2>استلام طلبية (مؤكد فعلاً)</h2><label>الخامة</label><select id="ri">${Object.keys(S.ing).map(g=>`<option>${g}</option>`).join('')}</select>
- <div class="row"><div><label>الكمية المستلمة</label><input id="rq" inputmode="decimal"></div><div><label>التاريخ</label><input id="rd" type="date" value="${day(0)}"></div></div>
- <button class="b" onclick="addRecv()">أضف</button><div class="note">سجل اللي استلمته فعلاً مش المطلوب. الوحدة: g و ml و pcs زي ما معرفة للخامة.</div><div id="rmsg"></div></div>
- <div class="card"><h2>آخر الاستلامات</h2><table>${S.recv.slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,15).map((r,i)=>`<tr><td>${r.d}</td><td>${r.ing}</td><td>${r.q} ${S.ing[r.ing]?S.ing[r.ing].u:''}</td></tr>`).join('')}</table></div>`;
- // count
- $('s-count').innerHTML=`<div class="card"><h2>جرد فعلي</h2><div class="note">بعد ما تعد الخامة بإيدك، سجلها هنا. الحساب بيبدأ من الجرد ده من اليوم اللي بعده.</div>
- <label>الخامة</label><select id="ci">${Object.keys(S.ing).map(g=>`<option>${g}</option>`).join('')}</select>
- <div class="row"><div><label>الكمية الفعلية</label><input id="cq" inputmode="decimal"></div><div><label>التاريخ</label><input id="cdt" type="date" value="${day(0)}"></div></div>
- <button class="b" onclick="addCount()">سجل الجرد</button><div id="cmsg"></div></div>
- <div class="card"><h2>مقارنة المتوقع بالفعلي</h2><div class="note">سجل جرد خامة وهتشوف الفرق قبل ما يتسجل.</div><div id="cdiff"></div></div>`;
- $('ci').onchange=cdiff;$('cq').oninput=cdiff;cdiff();
- // rec
- let rh=`<div class="card"><h2>الريسيبي (كمية الخامة للصنف الواحد)</h2>`;
- for(const it in S.rec)rh+=`<div style="margin:8px 0"><b>${it}</b> <button class="b g" style="padding:3px 8px;margin:0" onclick="delRec('${it}')">حذف</button><div class="note">${Object.entries(S.rec[it]).map(([g,q])=>g+' '+q+' '+(S.ing[g]?S.ing[g].u:'?')).join('، ')}</div></div>`;
- rh+=`</div><div class="card"><h2>أضف ريسيبي</h2><label>اسم الصنف (زي ما بيظهر في تقرير المبيعات)</label><input id="rn"><label>الخامات (سطر لكل خامة: الاسم ثم الكمية)</label><textarea id="rt" placeholder="دقيق 250\nموتزاريلا 150"></textarea><button class="b" onclick="addRec()">احفظ</button><div id="rcmsg"></div></div>
- <div class="card"><h2>الحد الأدنى للخامات</h2>${Object.keys(S.ing).map(g=>`<div class="row" style="align-items:center;margin:4px 0"><div>${g} (${S.ing[g].u})</div><div><input value="${S.ing[g].min}" inputmode="decimal" onchange="setMin('${g}',this.value)"></div></div>`).join('')}<div class="note">حدد الحدود بعد ما تشوف المتوقع جنب الجرد الفعلي.</div></div>`;
+ $('s-recv').innerHTML=`<div class="card"><h2>استلام طلبية</h2><label>التاريخ</label><input id="rd" type="date" value="${day(0)}">
+ <label>الصق من إيصال الاستلام (سطر لكل صنف: الاسم ثم الكمية)</label><textarea id="rt" placeholder="Pritzel Mix 20&#10;Mozarella 4"></textarea>
+ <button class="b" onclick="parseRecv()">راجع</button><div id="rpend"></div></div>
+ <div class="card"><h2>إضافة يدوي</h2><div class="row"><div><select id="ri">${ingOpts('')}</select></div><div><input id="rq" inputmode="decimal" placeholder="الكمية"></div></div><button class="b" onclick="addRecvOne()">أضف</button><div id="rmsg"></div></div>
+ <div class="card"><h2>آخر الاستلامات</h2><table>${S.recv.map((r,i)=>({r,i})).sort((a,b)=>a.r.d<b.r.d?1:-1).slice(0,20).map(({r,i})=>`<tr><td>${r.d}</td><td>${S.ing[r.ing]?esc(S.ing[r.ing].n):'?'}</td><td>${fmt(r.q)} ${S.ing[r.ing]?UL[S.ing[r.ing].u]:''}</td><td><button class="b g" style="margin:0;padding:4px 8px" onclick="delRecv(${i})">حذف</button></td></tr>`).join('')}</table></div>`;
+ renderPend();
+ // count & limits
+ $('s-count').innerHTML=`<div class="card"><h2>الجرد الأول والحد لكل صنف</h2><div class="note">اكتب الكمية الفعلية اللي عدتها دلوقتي، والحد: لو المتبقي وصل الحد أو أقل الصنف يدخل "غير متاحه" (صفر = خلص تماماً). سيب الكمية فاضية للصنف اللي مش بتعده.</div>
+ <label>تاريخ الجرد (الحساب بيبدأ من اليوم اللي بعده)</label><input id="cdt" type="date" value="${day(0)}">
+ <table><tr><th>الصنف</th><th>الكمية</th><th>الحد</th></tr>${Object.keys(S.ing).map(g=>`<tr><td>${esc(S.ing[g].n)}<div class="note" style="margin:0">${UL[S.ing[g].u]}${out[g].base!==null?' - آخر جرد '+fmt(out[g].base)+' ('+out[g].cd+')':''}</div></td><td><input data-c="${g}" inputmode="decimal"></td><td><input data-m="${g}" inputmode="decimal" value="${S.ing[g].min}"></td></tr>`).join('')}</table>
+ <button class="b" onclick="saveCount()">احفظ الجرد والحدود</button><div id="cmsg"></div></div>`;
+ // recipes
+ const cats=['Savory','Meat','Sweet','Pizza','Dips','Drinks'];
+ let rh=`<div class="card"><h2>الريسيبي (للصنف الواحد)</h2><div class="note">الكميات بالجرام للخامات اللي بالكجم، وبالعدد للخامات اللي بالوحدة. "عجينة بريتزل" بتتحول لبرتزل ميكس وخميره (5200 جم عجينة = 3.632 كجم ميكس + 60 جم خميره). مياه وشوية خامات الباتش (صوصات، ليمون، ميلك شيك) مش متحسبة.</div>`;
+ Object.keys(S.rec).sort((a,b)=>cats.indexOf(S.rec[a].cat)-cats.indexOf(S.rec[b].cat)).forEach(r=>{const x=S.rec[r];rh+=`<div style="margin:8px 0"><b>${esc(r)}</b> ${x.ar?'<span class="note">'+esc(x.ar)+'</span>':''} <button class="b g" style="padding:3px 8px;margin:0" onclick="delRec(${JSON.stringify(r).replace(/"/g,'&quot;')})">حذف</button><div class="note">${Object.entries(x.i).map(([g,q])=>(g==='dough'?'عجينة بريتزل':(S.ing[g]?S.ing[g].n:g))+' '+q).join('، ')}</div></div>`});
+ rh+=`</div><div class="card"><h2>أضف / عدّل ريسيبي</h2><label>اسم الصنف (زي ما بيظهر في تقرير المبيعات)</label><input id="rn"><label>الخامات (سطر لكل خامة: الاسم ثم الكمية)</label><textarea id="rt2" placeholder="عجينة بريتزل 120&#10;زبدة 5"></textarea><button class="b" onclick="addRec()">احفظ</button><div id="rcmsg"></div></div>`;
  $('s-rec').innerHTML=rh;
- $('s-data').innerHTML=`<div class="card"><h2>بيانات</h2><div class="note">كل البيانات متخزنة على المتصفح في الموبايل بس (مفيش رفع لأي سيرفر في النسخة دي).</div><button class="b g" onclick="exp()">نسخ البيانات (نسخة احتياطية)</button><button class="b r" onclick="reset()">رجّع البيانات التجريبية</button><textarea id="bk" placeholder="الصق نسخة احتياطية هنا"></textarea><button class="b" onclick="imp()">استرجاع من النص</button></div>`;
+ // rate
+ let t=`<div class="card"><h2>معدل الاستهلاك اليومي (تقدير)</h2>`;
+ if(!ndays)t+='<div class="note">سجل مبيعات كام يوم الأول.</div>';
+ else{t+=`<div class="note">محسوب من ${ndays} يوم مبيعات مسجل. الأيام المتبقية = المتبقي ÷ المعدل.</div><table><tr><th>الصنف</th><th>معدل/يوم</th><th>المتبقي</th><th>يكفي</th></tr>`;
+  const rr=Object.keys(S.ing).filter(g=>out[g].usedAll>0).map(g=>({g,a:out[g].usedAll/ndays,e:out[g].exp})).sort((a,b)=>(a.e===null)-(b.e===null)||(a.e/a.a)-(b.e/b.a));
+  rr.forEach(r=>t+=`<tr><td>${esc(S.ing[r.g].n)}</td><td>${fmt(r.a)} ${UL[S.ing[r.g].u]}</td><td>${r.e===null?'-':fmt(r.e)}</td><td>${r.e===null?'-':r.e<=0?'<span class="bad">خلص</span>':fmt(r.e/r.a)+' يوم'}</td></tr>`);
+  t+='</table>'}
+ $('s-rate').innerHTML=t+'</div>';
+ $('s-data').innerHTML=`<div class="card"><h2>بيانات</h2><div class="note">كل البيانات متخزنة على المتصفح في الموبايل بس ومفيش رفع لأي سيرفر. لو مسحت بيانات المتصفح هتضيع، فخد نسخة احتياطية كل فترة.</div><button class="b g" onclick="exp()">نسخ البيانات (نسخة احتياطية)</button><button class="b r" onclick="reset()">مسح كل البيانات</button><textarea id="bk" placeholder="الصق نسخة احتياطية هنا"></textarea><button class="b" onclick="imp()">استرجاع من النص</button></div>`;
 }
-function cdiff(){const g=$('ci').value,{out}=calc(),o=out[g],q=num($('cq').value);
- $('cdiff').innerHTML=q===null||o.exp===null?'':`المتوقع ${fmt(o.exp)} ${S.ing[g].u} / الفعلي ${fmt(q)} / الفرق <b class="${q-o.exp<0?'bad':'ok'}">${fmt(q-o.exp)}</b> (سالب = ناقص عن المتوقع: هالك أو تحويل أو ريسيبي غير دقيق)`}
-function flash(id,t){$(id).innerHTML=`<div class="flag" style="background:#e9fbe5">${t}</div>`}
-function addSales(){const b=$('br').value.trim()||S.branch,d=$('sd').value;if(!d)return;const o={},bad=[];
- $('st').value.split('\n').forEach(l=>{l=ar(l).trim();if(!l)return;const m=l.match(/^(.*?)[\s,:=x×-]+([\d.]+)$/);if(!m){bad.push(l);return}o[m[1].trim()]=(o[m[1].trim()]||0)+parseFloat(m[2])});
- if(!Object.keys(o).length){flash('smsg','مفيش أصناف مفهومة');return}
- const rep=(b+'|'+d) in S.sales;S.sales[b+'|'+d]=o;save();render();show('sales');
- flash('smsg',(rep?'اتبدل اليوم القديم. ':'اتحفظ. ')+Object.keys(o).length+' صنف'+(bad.length?'. سطور مش مفهومة: '+bad.join(' | '):''))}
+function flash(id,t,bad){$(id).innerHTML=`<div class="flag ${bad?'':'okf'}">${t}</div>`}
+const lineRe=/^(.*?)[\s,:=x×-]+([\d]+(?:\.\d+)?)(?:\s+[\d]+(?:\.\d+)?)?$/;
+function parseLines(txt){const ok=[],bad=[];ar(txt).split('\n').forEach(l=>{l=l.trim();if(!l)return;const m=l.match(lineRe);if(!m||!m[1].trim()){if(/\d/.test(l)&&/[A-Za-z\u0600-\u06ff]/.test(l))bad.push(l);return}ok.push([m[1].trim(),parseFloat(m[2])])});return {ok,bad}}
+function addSales(){const d=$('sd').value;if(!d)return;const {ok,bad}=parseLines($('st').value),o={};
+ ok.forEach(([n,q])=>o[n]=(o[n]||0)+q);
+ if(!Object.keys(o).length){flash('smsg','مفيش أصناف مفهومة',1);return}
+ const rep=d in S.sales;S.sales[d]=o;save();render();show('sales');
+ flash('smsg',(rep?'اتبدل اليوم القديم. ':'اتحفظ. ')+Object.keys(o).length+' صنف'+(bad.length?'. سطور مش مفهومة: '+esc(bad.join(' | ')):''),bad.length)}
 function delSales(k){if(confirm('حذف اليوم؟')){delete S.sales[k];save();render();show('sales')}}
-function addRecv(){const g=$('ri').value,q=num($('rq').value);if(q===null||q<=0){flash('rmsg','اكتب كمية صحيحة');return}
- S.recv.push({d:$('rd').value,ing:g,q});save();render();show('recv');flash('rmsg','اتسجل: '+g+' '+q)}
-function addCount(){const g=$('ci').value,q=num($('cq').value);if(q===null||q<0){flash('cmsg','اكتب كمية صحيحة');return}
- S.counts.push({d:$('cdt').value,ing:g,q});save();render();show('count');flash('cmsg','اتسجل جرد '+g+' '+q)}
-function addRec(){const n=$('rn').value.trim(),r={};let bad=[];
- $('rt').value.split('\n').forEach(l=>{l=ar(l).trim();if(!l)return;const m=l.match(/^(.*?)[\s,:=-]+([\d.]+)$/);if(!m||!S.ing[m[1].trim()]){bad.push(l);return}r[m[1].trim()]=parseFloat(m[2])});
- if(!n||!Object.keys(r).length||bad.length){flash('rcmsg','في مشكلة'+(bad.length?' في: '+bad.join(' | ')+' (الخامة لازم تكون معرفة)':': اكتب الاسم والخامات'));return}
- S.rec[n]=r;save();render();show('rec')}
+function mapName(x,v){const n=window._mi[x];if(!v)return;S.alias[norm(n)]=v==='__skip'?'':v;save();render();show('sales')}
+function parseRecv(){const {ok,bad}=parseLines($('rt').value);
+ pendRecv=ok.map(([n,q])=>({n,q,g:findIng(n)||''}));
+ renderPend(bad)}
+function renderPend(bad){const el=$('rpend');if(!el)return;if(!pendRecv.length){el.innerHTML=bad&&bad.length?`<div class="flag">سطور مش مفهومة: ${esc(bad.join(' | '))}</div>`:'';return}
+ el.innerHTML=`<div class="note">راجع الصنف والكمية لكل سطر قبل التأكيد. الأصناف اللي من غير اختيار مش هتتسجل.</div><table>${pendRecv.map((p,i)=>`<tr><td>${esc(p.n)}</td><td><select onchange="pendRecv[${i}].g=this.value;renderPend()">${ingOpts(p.g)}</select></td><td style="width:70px"><input value="${p.q}" inputmode="decimal" onchange="pendRecv[${i}].q=num(this.value)||0"></td><td>${p.g?UL[S.ing[p.g].u]:''}</td></tr>`).join('')}</table>`+(bad&&bad.length?`<div class="flag">سطور مش مفهومة: ${esc(bad.join(' | '))}</div>`:'')+`<button class="b" onclick="confirmRecv()">تأكيد وحفظ</button><button class="b g" onclick="pendRecv=[];renderPend()">إلغاء</button>`}
+function confirmRecv(){const d=$('rd').value;if(!d)return;let n=0;pendRecv.forEach(p=>{if(p.g&&p.q>0){S.recv.push({d,ing:p.g,q:p.q});n++}});pendRecv=[];save();render();show('recv');flash('rmsg','اتسجل '+n+' صنف',0)}
+function addRecvOne(){const g=$('ri').value,q=num($('rq').value);if(!g||q===null||q<=0){flash('rmsg','اختار الخامة واكتب كمية صحيحة',1);return}
+ S.recv.push({d:$('rd').value||day(0),ing:g,q});save();render();show('recv');flash('rmsg','اتسجل: '+esc(S.ing[g].n)+' '+q)}
+function delRecv(i){if(confirm('حذف الاستلام؟')){S.recv.splice(i,1);save();render();show('recv')}}
+function saveCount(){const d=$('cdt').value;if(!d)return;let n=0,bad=[];
+ document.querySelectorAll('[data-m]').forEach(e=>{const g=e.dataset.m,x=num(e.value);if(x===null||x<0)bad.push(S.ing[g].n);else S.ing[g].min=x});
+ document.querySelectorAll('[data-c]').forEach(e=>{if(e.value.trim()==='')return;const g=e.dataset.c,x=num(e.value);if(x===null||x<0){bad.push(S.ing[g].n);return}S.counts.push({d,ing:g,q:x});n++});
+ save();render();show('count');flash('cmsg','اتسجل جرد '+n+' صنف وحفظت الحدود'+(bad.length?'. قيم غلط: '+esc(bad.join('، ')):''),bad.length)}
+function addRec(){const n=$('rn').value.trim(),r={},bad=[];
+ parseLines($('rt2').value).ok.forEach(([g,q])=>{const k=norm(g);if(k==='عجينةبريتزل'||k==='dough'){r.dough=q;return}const id=findIng(g);if(!id)bad.push(g);else r[id]=q});
+ if(!n||!Object.keys(r).length||bad.length){flash('rcmsg','في مشكلة'+(bad.length?' في خامات مش معرفة: '+esc(bad.join(' | ')):': اكتب الاسم والخامات'),1);return}
+ S.rec[n]={ar:(S.rec[n]||{}).ar||'',al:(S.rec[n]||{}).al||[],i:r,cat:(S.rec[n]||{}).cat||'Savory'};save();render();show('rec')}
 function delRec(i){if(confirm('حذف؟')){delete S.rec[i];save();render();show('rec')}}
-function setMin(g,v){const x=num(v);if(x!==null){S.ing[g].min=x;save();render();show('rec')}}
 function cp(){const t=$('msg').innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('اتنسخ')).catch(()=>{const r=document.createRange();r.selectNodeContents($('msg'));getSelection().removeAllRanges();getSelection().addRange(r);alert('حدد النص وانسخه')})}
 function exp(){$('bk').value=JSON.stringify(S);$('bk').select()}
-function imp(){try{const x=JSON.parse($('bk').value);if(!x.ing||!x.sales)throw 0;S=x;save();render();show('home')}catch(e){alert('النص مش صحيح')}}
-function reset(){if(confirm('هترجع للبيانات التجريبية؟')){S=mk();save();render();show('home')}}
+function imp(){try{const x=JSON.parse($('bk').value);if(!x.ing||!x.sales||x.v!==2)throw 0;S=x;save();render();show('home')}catch(e){alert('النص مش صحيح')}}
+function reset(){if(confirm('هتمسح كل البيانات وترجع للريسيبي الأصلية. متأكد؟')){S=fresh();save();render();show('home')}}
 function show(t){tabs.forEach(([k])=>{$('s-'+k).classList.toggle('on',k===t);document.querySelector('[data-t='+k+']').classList.toggle('on',k===t)});scrollTo(0,0)}
-$('nav').innerHTML=tabs.map(([k,v])=>`<button data-t="${k}" onclick="show('${k}')">${v}</button>`).join('');
-render();show('home');
+function boot(){load();$('nav').innerHTML=tabs.map(([k,v])=>`<button data-t="${k}" onclick="show('${k}')">${v}</button>`).join('');render();show('home')}
+boot();
 </script></body></html>
